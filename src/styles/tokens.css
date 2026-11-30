@@ -3,7 +3,8 @@
  * Portable on purpose: plain custom properties, no build step, no framework. Copy the file as-is.
  * Light is the default; dark follows the OS (`prefers-color-scheme`) unless `data-theme` forces one.
  *
- * Look: iOS-style frosted glass over a slowly drifting colour mesh.
+ * Look: iOS-style glass over a slowly drifting colour mesh. The glass is a translucent tinted fill,
+ * not backdrop-filter, so an idle page only composites (ADR 0005).
  * Contrast: text colours are chosen for WCAG AA against the glass fill alone (worst case, the most
  * saturated blob directly behind it): fills are opaque enough that the blur never lets the mesh win.
  */
@@ -90,7 +91,8 @@
   --color-up: #1a7f37;
   --color-down: #c4161c;
   --color-unknown: #8e8e93;
-  --glass-blur: blur(28px) saturate(180%);
+  /* How strongly glass is tinted toward its accent (stands in for the old saturate() boost). */
+  --glass-tint: 14%;
   --shadow-glass:
     0 1px 1px rgb(17 17 20 / 0.04), 0 8px 24px -6px rgb(30 30 60 / 0.16),
     0 24px 60px -20px rgb(30 30 60 / 0.22);

@@ -88,11 +88,14 @@ const accent = accentFor(p.slug, p.repo.accent);
     padding: var(--space-5);
     border-radius: var(--radius-xl);
     isolation: isolate;
+    /* 2D at rest: no idle 3D layer. The tilt adds perspective only while the pointer is over it. */
+    transform: translateY(var(--lift, 0px)) scale(var(--press, 1));
+    transition: transform var(--duration-spring) var(--ease-spring);
+  }
+
+  .card.tilting {
     transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg))
       translateY(var(--lift, 0px)) scale(var(--press, 1));
-    transition:
-      transform var(--duration-spring) var(--ease-spring),
-      box-shadow var(--duration-base) var(--ease-out);
   }
 
   @media (prefers-color-scheme: dark) {
@@ -107,10 +110,23 @@ const accent = accentFor(p.slug, p.repo.accent);
 
   .card:hover {
     --lift: -6px;
-    box-shadow:
-      inset 0 1px 0 var(--color-glass-highlight),
-      0 0 0 0.5px var(--color-glass-edge),
-      var(--shadow-glass-hover);
+  }
+
+  /* The deeper hover shadow is a separate layer that fades in: opacity only, no repaint. */
+  .card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    border-radius: inherit;
+    box-shadow: var(--shadow-glass-hover);
+    opacity: 0;
+    transition: opacity var(--duration-base) var(--ease-out);
+    pointer-events: none;
+  }
+
+  .card:hover::before {
+    opacity: 1;
   }
 
   .card:active {
@@ -141,7 +157,8 @@ const accent = accentFor(p.slug, p.repo.accent);
   @media (prefers-reduced-motion: no-preference) {
     @supports (animation-timeline: view()) {
       .card {
-        animation: rise linear both;
+        /* backwards: once the card is in view the animation no longer applies, so no layer stays. */
+        animation: rise linear backwards;
         animation-timeline: view();
         animation-range: entry 0% entry 70%;
       }

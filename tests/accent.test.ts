@@ -26,25 +26,43 @@ const mix = (fg: string, bg: string, alpha: number) =>
     })
     .join("");
 
-// Worst case behind the glass: the most saturated mesh blob at full mesh opacity.
+// Worst case behind the glass: the most saturated mesh blob at full mesh opacity. The glass is a
+// plain translucent fill (no backdrop-filter), plus a tint toward the accent at its strongest corner.
 const blobs = ["#4f7cff", "#a855f7", "#ff5fa2", "#ff9f43"];
-const lightGlass = blobs.map((b) => mix("#ffffff", mix(b, "#eef0f7", 0.85), 0.62));
-const darkGlass = blobs.map((b) => mix("#1c1c22", mix(b, "#07070c", 0.6), 0.6));
+const TINT = 0.14; // --glass-tint; mesh opacity is 0.85 (light) and 0.6 (dark)
+const glassOver = (tint: string | null, base: string, bg: string, alpha: number, mesh: number) =>
+  blobs.map((b) => {
+    const glass = mix(base, mix(b, bg, mesh), alpha);
+    return tint ? mix(tint, glass, TINT) : glass;
+  });
+const lightGlass = glassOver(null, "#ffffff", "#eef0f7", 0.62, 0.85);
+const darkGlass = glassOver(null, "#1c1c22", "#07070c", 0.6, 0.6);
 
 describe("accent contrast (WCAG AA, 4.5:1)", () => {
   it.each(Object.entries(accents))("%s ink is readable on light and dark glass", (_n, a) => {
-    for (const bg of lightGlass) {
+    const light = [...lightGlass, ...glassOver(a.from, "#ffffff", "#eef0f7", 0.62, 0.85)];
+    const dark = [...darkGlass, ...glassOver(a.from, "#1c1c22", "#07070c", 0.6, 0.6)];
+    for (const bg of light) {
       // Chips sit on a 12% tint of the accent over the glass.
       expect(contrast(a.ink, mix(a.to, bg, 0.12))).toBeGreaterThanOrEqual(4.5);
     }
-    for (const bg of darkGlass) {
+    for (const bg of dark) {
       expect(contrast(a.inkDark, mix(a.to, bg, 0.12))).toBeGreaterThanOrEqual(4.5);
     }
   });
 
-  it("body and muted text are readable on the glass", () => {
-    for (const bg of lightGlass) expect(contrast("#3c3c43", bg)).toBeGreaterThanOrEqual(4.5);
-    for (const bg of darkGlass) expect(contrast("#d1d1d6", bg)).toBeGreaterThanOrEqual(4.5);
+  it("body and muted text are readable on the glass, tinted or not", () => {
+    const tints = Object.values(accents).map((a) => a.from);
+    const light = [
+      lightGlass,
+      ...tints.map((t) => glassOver(t, "#ffffff", "#eef0f7", 0.62, 0.85)),
+    ].flat();
+    const dark = [
+      darkGlass,
+      ...tints.map((t) => glassOver(t, "#1c1c22", "#07070c", 0.6, 0.6)),
+    ].flat();
+    for (const bg of light) expect(contrast("#3c3c43", bg)).toBeGreaterThanOrEqual(4.5);
+    for (const bg of dark) expect(contrast("#d1d1d6", bg)).toBeGreaterThanOrEqual(4.5);
   });
 });
 

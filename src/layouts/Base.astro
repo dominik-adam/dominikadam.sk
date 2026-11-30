@@ -58,6 +58,8 @@ const ogUrl = new URL(ogImage, site.url);
     <script>
       import { paintStatusDots } from "../lib/status.ts";
       import { enableTilt } from "../lib/tilt.ts";
+      import { watchIdle } from "../lib/idle.ts";
+      watchIdle();
       const api = document.documentElement.dataset["statusApi"];
       if (api) void paintStatusDots(api);
       enableTilt();

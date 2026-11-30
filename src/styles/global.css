@@ -86,22 +86,26 @@ code {
 }
 
 /* ---------- Glass ---------- */
+/*
+ * "Faked" glass: no backdrop-filter. Behind the cards there are only soft, moving gradients, so a
+ * real blur would look almost the same but forces the GPU to re-blur every card on every frame the
+ * mesh moves (ADR 0005). Instead: a translucent fill, a top-left tint toward the element's accent
+ * (replacing the old saturate() boost), an inner highlight, a hairline border and a soft shadow.
+ * All static, so an idle page only composites.
+ */
 .glass {
-  background: var(--color-glass);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
+  background:
+    linear-gradient(
+      150deg,
+      color-mix(in srgb, var(--a-from, var(--mesh-2)) var(--glass-tint), transparent) 0%,
+      transparent 60%
+    ),
+    var(--color-glass);
   border: 1px solid var(--color-glass-border);
   box-shadow:
     inset 0 1px 0 var(--color-glass-highlight),
     0 0 0 0.5px var(--color-glass-edge),
     var(--shadow-glass);
-}
-
-/* Without backdrop-filter, fall back to a near-opaque fill so text stays readable. */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass {
-    background: var(--color-glass-strong);
-  }
 }
 
 /* ---------- Buttons (pill, glassy) ---------- */
@@ -212,6 +216,11 @@ code {
   .mesh span:nth-child(4) {
     animation: drift-d 41s ease-in-out infinite alternate;
   }
+}
+
+/* Paused while the window is unfocused or the page is hidden (set by src/lib/idle.ts). */
+:root[data-idle] .mesh span {
+  animation-play-state: paused;
 }
 
 @keyframes drift-a {
