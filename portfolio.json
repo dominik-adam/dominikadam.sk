@@ -1,0 +1,16 @@
+{
+  "slug": "dominikadam-sk",
+  "title": "dominikadam.sk",
+  "tagline": "This gallery: an Astro static site whose cards build themselves from every repo's portfolio.json",
+  "status": "in-progress",
+  "stack": ["Astro", "TypeScript", "Zod", "Satori"],
+  "demo_url": "https://dominikadam.sk",
+  "repo_url": "https://github.com/dominik-adam/dominikadam.sk",
+  "status_key": "gallery",
+  "headline_metric": {
+    "label": "Lighthouse (mobile)",
+    "value": "99–100",
+    "detail": "performance, accessibility and SEO; best practices 96–100"
+  },
+  "order": 95
+}
