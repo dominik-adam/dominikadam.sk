@@ -1,0 +1,78 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  # Nightly rebuild picks up new portfolio.json data from every project repo.
+  schedule:
+    - cron: "17 3 * * *"
+  # A project repo can trigger a rebuild after its evals update:
+  #   gh api repos/dominik-adam/dominikadam.sk/dispatches -f event_type=portfolio-updated
+  repository_dispatch:
+    types: [portfolio-updated]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      # Read-only, only used to raise the rate limit when fetching portfolio.json files.
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      PUBLIC_CONTACT_EMAIL: ${{ vars.PUBLIC_CONTACT_EMAIL }}
+      ASTRO_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Lint and format
+        run: npm run lint
+      - name: Type check
+        run: npm run check
+      - name: Unit tests
+        run: npm test
+      - name: Build
+        run: npm run build
+      - name: Lighthouse (all categories >= 95)
+        run: npx lhci autorun
+      - name: Lighthouse summary
+        if: always()
+        run: |
+          node -e '
+            const fs = require("fs");
+            const files = fs.readdirSync(".lighthouseci").filter(f => f.startsWith("lhr-") && f.endsWith(".json"));
+            const rows = files.map(f => JSON.parse(fs.readFileSync(".lighthouseci/" + f)))
+              .map(r => `| ${new URL(r.finalDisplayedUrl).pathname} | ${["performance","accessibility","best-practices","seo"].map(c => Math.round(r.categories[c].score * 100)).join(" | ")} |`);
+            console.log("| Page | Perf | A11y | Best practices | SEO |\n|---|---|---|---|---|\n" + rows.join("\n"));
+          ' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: dist
+          retention-days: 7
+          if-no-files-found: error
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    uses: dominik-adam/infra/.github/workflows/deploy-static.yml@main
+    permissions:
+      contents: read
+    with:
+      site: gallery
+      artifact: site
+    secrets:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+      DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
