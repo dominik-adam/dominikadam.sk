@@ -1,0 +1,33 @@
+---
+import Base from "../layouts/Base.astro";
+import { site } from "../data/site.ts";
+---
+
+<Base
+  title={`Not found · ${site.name}`}
+  description="This page does not exist."
+  ogImage="/og/index.png"
+>
+  <section class="container nf">
+    <p class="eyebrow">404</p>
+    <h1>Off the racing line.</h1>
+    <p>This page doesn't exist. The projects are one click away.</p>
+    <p>
+      <a class="btn btn-primary" href="/">
+        Back to the gallery
+      </a>
+    </p>
+  </section>
+</Base>
+
+<style>
+  .nf {
+    padding-block: var(--space-9);
+    display: grid;
+    gap: var(--space-4);
+  }
+
+  h1 {
+    font-size: var(--text-display);
+  }
+</style>

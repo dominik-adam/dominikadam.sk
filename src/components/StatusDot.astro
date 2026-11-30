@@ -1,0 +1,52 @@
+---
+/**
+ * Live up/down dot. Rendered grey ("unknown"); the client script in Base.astro paints it from Gatus.
+ * Without JS, or with the status page offline, it simply stays grey.
+ */
+interface Props {
+  statusKey: string;
+  showText?: boolean;
+}
+const { statusKey, showText = false } = Astro.props;
+---
+
+<span
+  class="status-dot"
+  data-status-key={statusKey}
+  data-health="unknown"
+  title="Live status unavailable"
+>
+  <span class="dot" aria-hidden="true"></span>
+  <span class:list={["status-text", { "visually-hidden": !showText }]}>
+    Live status unavailable
+  </span>
+</span>
+
+<style>
+  .status-dot {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-xs);
+    color: var(--color-text-muted);
+  }
+
+  .dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--color-unknown);
+    flex: none;
+    transition: background-color var(--duration-base) var(--ease-out);
+  }
+
+  [data-health="up"] .dot {
+    background: var(--color-up);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-up) 20%, transparent);
+  }
+
+  [data-health="down"] .dot {
+    background: var(--color-down);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-down) 20%, transparent);
+  }
+</style>
