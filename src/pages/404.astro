@@ -4,27 +4,46 @@ import { site } from "../data/site.ts";
 ---
 
 <Base
-  title={`Not found · ${site.name}`}
+  title={`Not found · ${site.title}`}
   description="This page does not exist."
   ogImage="/og/index.png"
 >
   <section class="container nf">
-    <p class="eyebrow">404</p>
-    <h1>Off the racing line.</h1>
-    <p>This page doesn't exist. The projects are one click away.</p>
-    <p>
-      <a class="btn btn-primary" href="/">
-        Back to the gallery
-      </a>
-    </p>
+    <div class="panel glass">
+      <p class="code">404</p>
+      <h1>Off the racing line.</h1>
+      <p>This page doesn't exist. The projects are one tap away.</p>
+      <p>
+        <a class="btn btn-primary" href="/">
+          Back to the projects
+        </a>
+      </p>
+    </div>
   </section>
 </Base>
 
 <style>
   .nf {
-    padding-block: var(--space-9);
+    min-height: 100dvh;
+    display: grid;
+    place-items: center;
+    padding-block: var(--space-7);
+  }
+
+  .panel {
     display: grid;
     gap: var(--space-4);
+    justify-items: start;
+    max-width: 34rem;
+    padding: clamp(1.5rem, 1rem + 3vw, 3rem);
+    border-radius: var(--radius-xl);
+  }
+
+  .code {
+    font-weight: 800;
+    font-size: var(--text-sm);
+    letter-spacing: 0.1em;
+    color: var(--color-text-muted);
   }
 
   h1 {

@@ -1,181 +1,31 @@
 ---
 import Base from "../layouts/Base.astro";
-import Icon from "../components/Icon.astro";
 import ProjectCard from "../components/ProjectCard.astro";
-import FitDiagram from "../components/FitDiagram.astro";
 import { site } from "../data/site.ts";
 import { repos } from "../data/repos.ts";
 import { getProjects } from "../lib/portfolio.ts";
 
 const projects = await getProjects(repos);
-// Obfuscated email: assembled in the browser from reversed parts, never present as plain text.
-const [user = "", domain = ""] = site.email.split("@");
-const reversed = (s: string) => [...s].reverse().join("");
 ---
 
 <Base
-  title={`${site.name} · AI engineering portfolio`}
+  title={`${site.title} — AI experiments, games and tools`}
   description={site.description}
   ogImage="/og/index.png"
 >
-  <section class="hero container" aria-labelledby="hero-title">
-    <p class="eyebrow hero-eyebrow">
-      <Icon name="pin" />
-      {site.location}
-    </p>
-    <h1 id="hero-title">{site.name}</h1>
-    <p class="hero-lede">{site.positioning}.</p>
-    <p class="hero-sub">
-      RAG, agents, evals, fine-tuning and LLM serving. Every project is open source, runs locally
-      without an API key, and is scored by a number I measured.
-    </p>
-    <ul class="hero-links">
-      <li>
-        <a class="btn btn-primary" href="#projects">
-          See the projects
-        </a>
-      </li>
-      <li>
-        <a class="btn" href={site.github}>
-          <Icon name="github" /> GitHub
-        </a>
-      </li>
-      <li>
-        <a class="btn" href={site.linkedin}>
-          <Icon name="linkedin" /> LinkedIn
-        </a>
-      </li>
-      {site.email && (
-        <li>
-          <a class="btn js-mail" href="#about" data-u={reversed(user)} data-d={reversed(domain)}>
-            <Icon name="mail" /> Email
-          </a>
-        </li>
-      )}
-      <li>
-        <a class="btn" href={site.cv}>
-          <Icon name="doc" /> CV on request
-        </a>
-      </li>
-    </ul>
-  </section>
-
-  <section id="projects" class="section container" aria-labelledby="projects-title">
-    <h2 id="projects-title" class="section-title">
-      Projects
-    </h2>
-    <p class="section-lede">
-      Each card is built from the project's own <code>portfolio.json</code>, so the numbers are the
-      latest measured results, never hand-copied. “Results coming” means not measured yet.
-    </p>
-    <div class="grid">
-      {projects.map((p) => (
-        <ProjectCard project={p} />
-      ))}
-    </div>
-  </section>
-
-  <section id="how-it-fits" class="section container" aria-labelledby="fit-heading">
-    <h2 id="fit-heading" class="section-title">
-      How it fits together
-    </h2>
-    <p class="section-lede">
-      Each repo builds and runs on its own. Together they make one system: shared rules, one model
-      gateway, one evaluation tool and one small server.
-    </p>
-    <FitDiagram slugs={projects.map((p) => p.slug)} />
-  </section>
-
-  <section id="about" class="section container about" aria-labelledby="about-title">
-    <h2 id="about-title" class="section-title">
-      About
-    </h2>
-    <div class="about-body">
-      <p>
-        I'm a backend engineer from Brno. For five years I've built Java and Spring systems for
-        Czech public-sector clients, ministries and cities, where software has to be correct,
-        auditable and still running a decade later.
-      </p>
-      <p>
-        I hold an Ing. (MSc) in Artificial Intelligence from Masaryk University (MUNI). This
-        portfolio is where the two meet: AI applications built with the same habits as production
-        backends. Tests, evals, CI, small reproducible deploys, and honest numbers.
-      </p>
-    </div>
-  </section>
+  <h1 class="visually-hidden">{site.title}: AI experiments, games and tools</h1>
+  <div class="container grid">
+    {projects.map((p) => (
+      <ProjectCard project={p} />
+    ))}
+  </div>
 </Base>
 
-<script>
-  for (const a of document.querySelectorAll<HTMLAnchorElement>("a.js-mail")) {
-    const r = (s = "") => [...s].reverse().join("");
-    a.href = `mailto:${r(a.dataset["u"])}@${r(a.dataset["d"])}`;
-  }
-</script>
-
 <style>
-  .hero {
-    padding-block: var(--space-9) var(--space-7);
-  }
-
-  .hero-eyebrow {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    margin-bottom: var(--space-4);
-  }
-
-  .hero h1 {
-    font-size: var(--text-display);
-    font-weight: 800;
-    letter-spacing: -0.04em;
-  }
-
-  .hero-lede {
-    margin-top: var(--space-4);
-    font-size: var(--text-2xl);
-    font-weight: 600;
-    letter-spacing: var(--tracking-tight);
-    line-height: var(--leading-snug);
-    max-width: 36rem;
-    background: linear-gradient(90deg, var(--color-text), var(--color-accent-strong));
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-
-  @media (forced-colors: active) {
-    .hero-lede {
-      color: CanvasText;
-      background: none;
-    }
-  }
-
-  .hero-sub {
-    margin-top: var(--space-4);
-    max-width: var(--prose-width);
-    color: var(--color-text-muted);
-    font-size: var(--text-lg);
-  }
-
-  .hero-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-3);
-    margin: var(--space-6) 0 0;
-    padding: 0;
-    list-style: none;
-  }
-
   .grid {
     display: grid;
-    gap: var(--space-5);
+    gap: clamp(1rem, 0.6rem + 1.4vw, 1.75rem);
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
-  }
-
-  .about-body {
-    display: grid;
-    gap: var(--space-4);
-    max-width: var(--prose-width);
-    font-size: var(--text-lg);
+    padding-block: clamp(1rem, 0.5rem + 3vw, 3.5rem);
   }
 </style>

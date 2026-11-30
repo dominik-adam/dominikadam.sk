@@ -27,7 +27,6 @@ jobs:
     env:
       # Read-only, only used to raise the rate limit when fetching portfolio.json files.
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      PUBLIC_CONTACT_EMAIL: ${{ vars.PUBLIC_CONTACT_EMAIL }}
       ASTRO_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v4
