@@ -55,14 +55,18 @@ iOS-style glass with motion that stays smooth ([ADR 0004](docs/decisions/0004-gr
 
 - **Colour mesh:** four soft radial-gradient blobs (blue, violet, pink, orange) drift for 38–50 s
   each. They're pre-softened gradients, not `filter: blur`, so only a `transform` animates.
-- **Frosted glass:** `backdrop-filter` blur + saturation, translucent fills, hairline borders, an
-  inset highlight and layered shadows. Each card has its own accent colour and an app-style icon tile.
+- **Glass without the GPU bill:** translucent fills tinted toward each card's accent, hairline
+  borders, an inner highlight and layered shadows. There is no `backdrop-filter`: over a moving
+  mesh it re-blurs every card on every frame. Each card has its own accent colour and an
+  app-style icon tile.
 - **Motion:**
   - spring-eased hover and press (CSS `linear()`);
   - cards rise in as they scroll into view (scroll-driven CSS animations);
   - a ±5° pointer tilt with icon parallax (~1 KB of JS, mouse and trackpad only);
   - the card morphs into the detail page with cross-document View Transitions, without router JS.
 - **Reduced motion:** all of the above is off under `prefers-reduced-motion`.
+- **Costs nothing when you're not looking:** the mesh pauses when the window loses focus or the tab
+  is hidden, and cards are only 3D while hovered.
 - **Readable glass:** [`tests/accent.test.ts`](tests/accent.test.ts) checks WCAG AA (4.5:1) for every
   text colour against the worst case, the most saturated blob right behind the glass, in light and
   dark mode. The first palette failed this test, and the inks were darkened until it passed.
@@ -74,22 +78,36 @@ any category and publishes the scores in each run's summary.
 
 | Page                     | Performance | Accessibility | Best practices | SEO | CLS |
 | ------------------------ | ----------- | ------------- | -------------- | --- | --- |
-| `/`                      | 99–100      | 100           | 100            | 100 | 0   |
+| `/`                      | 100         | 100           | 100            | 100 | 0   |
 | `/projects/race-control` | 100         | 100           | 100            | 100 | 0   |
 
-Tests: 35 unit tests (Vitest):
+**Performance budget: an idle page only composites**
+([ADR 0005](docs/decisions/0005-performance-budget-idle-composites-only.md)). The table is from
+`npm run perf`: a Chrome trace, 10 s per phase, at 1920×1080. "Before" is the first glass design,
+which used `backdrop-filter`.
+
+| Phase            | Metric               | Before | After  |
+| ---------------- | -------------------- | ------ | ------ |
+| Idle             | GPU main thread busy | 45.1 % | 9.5 %  |
+| Idle             | Paints / raster      | 0 / 0  | 0 / 0  |
+| Hovering cards   | GPU main thread busy | 72.1 % | 15.8 % |
+| Hovering cards   | Paints per second    | 222    | 18     |
+| Window unfocused | Frames per second    | 179    | 0.1    |
+
+Tests: 36 unit tests (Vitest) cover:
 
 - the loader with valid, minimal, missing, offline, malformed and invalid files;
 - the markdown renderer and the status parser;
 - the dots with the status page offline;
-- the tilt maths and the contrast budget.
+- the tilt maths and idle detection;
+- the contrast budget.
 
 ## Trade-offs
 
 - **Build-time data, not runtime.** No backend and instant pages, at the cost of data being up to a
   day old. `repository_dispatch` closes that gap when it matters (after evals).
-- **Glass costs GPU.** There's one blur per card and none on the background. Browsers without
-  `backdrop-filter` get a near-opaque fill.
+- **Faked glass instead of `backdrop-filter`.** Up close the cards look slightly less frosted. In
+  exchange they cost far less GPU while idle and hovered (see Results).
 - **Progressive motion.** View Transitions and scroll-driven animations are enhancements. Browsers
   without them get plain navigation and static cards.
 - **System fonts.** No web-font download and no layout shift; headings vary a little per OS
@@ -140,6 +158,7 @@ npm test           # unit tests
 npm run lint       # ESLint + Prettier
 npm run check      # astro check (TypeScript strict)
 npm run lhci       # Lighthouse CI against dist/ (needs Chrome)
+npm run perf       # Chrome trace: idle / hover / unfocused budget (needs Chrome + npm run preview)
 ```
 
 Optional environment variables are listed in [`.env.example`](.env.example).

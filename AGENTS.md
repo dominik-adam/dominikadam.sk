@@ -114,14 +114,19 @@ iOS-inspired: frosted glass over a vivid, slowly drifting colour mesh (blue, vio
 "rich but smooth" motion, a bit more colour. Owner's decisions, 2026-12-01.
 
 - Astro, static output. Client JS only for the status dots and the card tilt (both optional).
-- **Glass:** `backdrop-filter` blur + saturation, translucent fills, hairline light borders, soft
-  layered shadows, large radii. Text must meet **WCAG AA over the glass in the worst case** (the most
-  saturated blob directly behind it) in light and dark mode; `tests/accent.test.ts` enforces it.
-- **Mesh:** four soft radial-gradient blobs, transform-only drift animation, no `filter: blur`.
+- **Glass:** translucent fills tinted toward each card's accent, hairline light borders, an inner
+  highlight, soft layered shadows, large radii. **No `backdrop-filter` over the animated mesh** (it
+  re-blurs every card every frame; ADR 0005). Text must meet **WCAG AA over the glass in the worst
+  case** (the most saturated blob directly behind it) in light and dark mode; `tests/accent.test.ts`
+  enforces it.
+- **Mesh:** four soft radial-gradient blobs, transform-only drift animation, no `filter: blur`,
+  **paused while the window is unfocused or the tab is hidden**.
 - **Motion:** spring-like hover/press on cards, cards rising in on scroll (scroll-driven CSS
   animations), subtle 3D tilt with icon parallax on fine pointers, cross-document View Transitions
-  (card → detail page). Animate only `transform`/`opacity`; everything off under
-  `prefers-reduced-motion`.
+  (card → detail page). Animate only `transform`/`opacity`; 3D transforms only while a card is
+  hovered; everything off under `prefers-reduced-motion`.
+- **Performance budget (ADR 0005):** an idle page only composites: 0 paints and 0 raster tasks with
+  no input, and close to zero work while the window is unfocused. Check with `npm run perf`.
 - Shared design tokens with `llm-poh` (`src/styles/tokens.css`; keep them portable).
 - Responsive down to 360 px. Lighthouse ≥ 95 in all categories; no layout shift.
 

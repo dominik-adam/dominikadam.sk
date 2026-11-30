@@ -1,6 +1,6 @@
 # 0004: Grid-only home page, glass design, no personal content
 
-Date: 2026-12-01 · Status: accepted (supersedes the hero/about/diagram parts of 0003)
+Date: 2026-12-01 · Status: accepted (supersedes the hero/about/diagram parts of 0003; glass and motion amended by 0005)
 
 ## Context
 
