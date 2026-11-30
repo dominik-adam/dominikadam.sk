@@ -1,6 +1,7 @@
 ---
 import type { GetStaticPaths } from "astro";
 import Base from "../../layouts/Base.astro";
+import AppIcon from "../../components/AppIcon.astro";
 import Icon from "../../components/Icon.astro";
 import StatusBadge from "../../components/StatusBadge.astro";
 import StatusDot from "../../components/StatusDot.astro";
@@ -8,6 +9,7 @@ import { repos } from "../../data/repos.ts";
 import { site } from "../../data/site.ts";
 import { getProjects, type Project } from "../../lib/portfolio.ts";
 import { host, metricValue } from "../../lib/display.ts";
+import { accentFor, accentStyle, glyphFor } from "../../lib/accent.ts";
 import { renderSummary } from "../../lib/markdown.ts";
 
 export const getStaticPaths = (async () => {
@@ -21,43 +23,48 @@ interface Props {
 const { project: p } = Astro.props;
 const value = metricValue(p.headline_metric);
 const demo = p.status === "live" ? p.demo_url : null;
+const accent = accentFor(p.slug, p.repo.accent);
 const summaryHtml =
   p.summary && p.summary_md ? renderSummary(p.summary, p.repo, p.summary_md) : null;
 ---
 
 <Base
-  title={`${p.title} · ${site.name}`}
+  title={`${p.title} · ${site.title}`}
   description={p.tagline}
   ogImage={`/og/${p.slug}.png`}
   type="article"
 >
-  <article class="container detail">
-    <a class="back" href="/#projects">
+  <article class="container detail" style={accentStyle(accent)}>
+    <a class="back glass" href="/" style="view-transition-name: back-button">
       <Icon name="back" /> All projects
     </a>
 
-    <header class="detail-head">
-      <div class="head-row">
-        <h1>{p.title}</h1>
-        {p.source !== "fallback" && <StatusBadge status={p.status} />}
-      </div>
-      <p class="tagline">{p.tagline}</p>
-      <div class="actions">
-        {demo && (
-          <a class="btn btn-primary" href={demo}>
-            Live demo · {host(demo)} <Icon name="arrow" />
+    <header class="panel glass head" style={`view-transition-name: card-${p.slug}`}>
+      <div class="glow" aria-hidden="true"></div>
+      <AppIcon glyph={glyphFor(p.slug, p.repo.glyph)} slug={p.slug} size="lg" />
+      <div class="head-text">
+        <div class="head-row">
+          <h1>{p.title}</h1>
+          {p.source !== "fallback" && <StatusBadge status={p.status} />}
+        </div>
+        <p class="tagline">{p.tagline}</p>
+        <div class="actions">
+          {demo && (
+            <a class="btn btn-primary" href={demo}>
+              Live demo · {host(demo)} <Icon name="arrow" />
+            </a>
+          )}
+          <a class="btn" href={p.repo_url}>
+            <Icon name="github" /> Code on GitHub
           </a>
-        )}
-        <a class="btn" href={p.repo_url}>
-          <Icon name="github" /> Code on GitHub
-        </a>
-        {demo && p.status_key && <StatusDot statusKey={p.status_key} showText />}
-        {!demo && p.demo_url && <span class="soon">Demo coming at {host(p.demo_url)}</span>}
+          {demo && p.status_key && <StatusDot statusKey={p.status_key} showText />}
+          {!demo && p.demo_url && <span class="soon">Demo coming at {host(p.demo_url)}</span>}
+        </div>
       </div>
     </header>
 
     <div class="detail-grid">
-      <div class="summary">
+      <section class="panel glass summary" aria-label="About this project">
         {summaryHtml ? (
           <div class="prose" set:html={summaryHtml} />
         ) : (
@@ -71,10 +78,10 @@ const summaryHtml =
             </p>
           </div>
         )}
-      </div>
+      </section>
 
       <aside class="facts" aria-label="Key facts">
-        <section>
+        <section class="panel glass">
           <h2 class="eyebrow">Results</h2>
           {p.headline_metric ? (
             <div class="metric">
@@ -91,7 +98,7 @@ const summaryHtml =
           )}
         </section>
         {p.stack.length > 0 && (
-          <section>
+          <section class="panel glass">
             <h2 class="eyebrow">Stack</h2>
             <ul class="chips">
               {p.stack.map((s) => (
@@ -107,40 +114,89 @@ const summaryHtml =
 
 <style>
   .detail {
-    padding-block: var(--space-6) var(--space-8);
+    --a-ink-now: var(--a-ink);
+    display: grid;
+    gap: clamp(1rem, 0.6rem + 1.4vw, 1.75rem);
+    padding-block: clamp(1rem, 0.5rem + 3vw, 3rem) var(--space-8);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .detail {
+      --a-ink-now: var(--a-ink-dark);
+    }
+  }
+
+  :root[data-theme="dark"] .detail {
+    --a-ink-now: var(--a-ink-dark);
   }
 
   .back {
+    justify-self: start;
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
+    min-height: 2.75rem;
+    padding: var(--space-2) var(--space-5) var(--space-2) var(--space-4);
+    border-radius: var(--radius-full);
     font-size: var(--text-sm);
-    color: var(--color-text-muted);
+    font-weight: 600;
     text-decoration: none;
+    transition: transform var(--duration-spring) var(--ease-spring);
   }
 
   .back:hover {
-    color: var(--color-text);
+    transform: translateX(-3px);
   }
 
-  .detail-head {
-    margin-block: var(--space-6) var(--space-7);
+  .back:active {
+    transform: scale(0.95);
+  }
+
+  .panel {
+    position: relative;
+    border-radius: var(--radius-xl);
+    padding: clamp(1.25rem, 0.8rem + 2vw, 2.5rem);
+    isolation: isolate;
+  }
+
+  .glow {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: radial-gradient(
+      100% 90% at 0% 0%,
+      color-mix(in srgb, var(--a-from) 34%, transparent),
+      transparent 65%
+    );
+    pointer-events: none;
+  }
+
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: var(--space-5);
+  }
+
+  .head-text {
+    flex: 1 1 18rem;
     display: grid;
     gap: var(--space-4);
+    min-width: 0;
   }
 
   .head-row {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: var(--space-4);
+    gap: var(--space-3);
   }
 
   h1 {
-    font-family: var(--font-mono);
     font-size: var(--text-display);
-    font-weight: 700;
-    letter-spacing: -0.03em;
+    font-weight: 800;
+    letter-spacing: -0.035em;
     overflow-wrap: anywhere;
   }
 
@@ -165,19 +221,47 @@ const summaryHtml =
 
   .detail-grid {
     display: grid;
-    gap: var(--space-7);
+    gap: clamp(1rem, 0.6rem + 1.4vw, 1.75rem);
     grid-template-columns: minmax(0, 1fr);
+    align-items: start;
   }
 
   @media (min-width: 56rem) {
     .detail-grid {
-      grid-template-columns: minmax(0, 1fr) 18rem;
+      grid-template-columns: minmax(0, 1fr) 20rem;
+    }
+  }
+
+  /* Panels below the header rise in after the view transition settles. */
+  @media (prefers-reduced-motion: no-preference) {
+    .detail-grid .panel {
+      animation: rise 700ms var(--ease-spring) both;
+    }
+
+    .facts .panel:nth-child(1) {
+      animation-delay: 60ms;
+    }
+
+    .facts .panel:nth-child(2) {
+      animation-delay: 120ms;
+    }
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      translate: 0 24px;
     }
   }
 
   .prose {
     max-width: var(--prose-width);
     font-size: var(--text-lg);
+  }
+
+  .prose :global(a) {
+    color: var(--a-ink-now);
+    font-weight: 600;
   }
 
   .prose :global(> * + *) {
@@ -196,14 +280,12 @@ const summaryHtml =
 
   .prose :global(img) {
     border-radius: var(--radius-md);
-    border: 1px solid var(--color-border);
   }
 
   .prose :global(pre) {
     overflow-x: auto;
     padding: var(--space-4);
-    background: var(--color-surface-2);
-    border: 1px solid var(--color-border);
+    background: var(--color-fill);
     border-radius: var(--radius-md);
     font-size: var(--text-sm);
   }
@@ -217,46 +299,50 @@ const summaryHtml =
 
   .prose :global(th),
   .prose :global(td) {
-    border: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-fill);
     padding: var(--space-2) var(--space-3);
     text-align: left;
   }
 
   .facts {
     display: grid;
-    gap: var(--space-6);
+    gap: clamp(1rem, 0.6rem + 1.4vw, 1.75rem);
     align-content: start;
   }
 
-  .facts h2 {
-    margin-bottom: var(--space-3);
+  .facts .panel {
+    padding: var(--space-5);
+  }
+
+  .eyebrow {
+    font-size: var(--text-xs);
+    font-weight: 700;
     letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+    margin-bottom: var(--space-3);
   }
 
   .metric {
     display: grid;
     gap: 0.15rem;
-    padding: var(--space-4);
-    border-radius: var(--radius-md);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
   }
 
   .metric-label {
     font-size: var(--text-sm);
-    font-weight: 600;
+    font-weight: 700;
+    color: var(--a-ink-now);
   }
 
   .metric-value {
     font-size: var(--text-2xl);
-    font-weight: 700;
+    font-weight: 800;
     font-variant-numeric: tabular-nums;
   }
 
   .metric-value.pending {
     font-size: var(--text-lg);
-    font-style: italic;
-    color: var(--color-text-muted);
+    font-weight: 600;
   }
 
   .metric-detail,
@@ -276,10 +362,10 @@ const summaryHtml =
 
   .chips li {
     font-size: var(--text-xs);
-    font-weight: 500;
-    padding: 0.2rem 0.6rem;
-    border-radius: var(--radius-sm);
-    background: var(--color-accent-soft);
-    color: var(--color-accent-strong);
+    font-weight: 600;
+    padding: 0.25rem 0.65rem;
+    border-radius: var(--radius-full);
+    background: color-mix(in srgb, var(--a-to) 12%, transparent);
+    color: var(--a-ink-now);
   }
 </style>
