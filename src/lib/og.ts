@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import satori from "satori";
 import { Resvg } from "@resvg/resvg-js";
+import type { Accent } from "./accent.ts";
 
 /** Open Graph images (1200x630 PNG), rendered at build time with Satori + resvg. */
 
@@ -27,111 +28,106 @@ const loadFonts = () =>
     })),
   ));
 
-const C = {
-  bg: "#0e0f12",
-  text: "#ededef",
-  muted: "#a1a1aa",
-  accent: "#fb923c",
-  border: "#2a2d33",
-  chip: "#2a1a10",
-};
+// The same mesh as the site, drawn as stacked radial gradients.
+const MESH = [
+  "radial-gradient(circle at 8% 12%, rgba(79,124,255,0.95) 0%, rgba(79,124,255,0) 45%)",
+  "radial-gradient(circle at 92% 8%, rgba(168,85,247,0.9) 0%, rgba(168,85,247,0) 45%)",
+  "radial-gradient(circle at 20% 100%, rgba(255,95,162,0.9) 0%, rgba(255,95,162,0) 50%)",
+  "radial-gradient(circle at 95% 95%, rgba(255,159,67,0.95) 0%, rgba(255,159,67,0) 45%)",
+  "linear-gradient(#0b0b14, #0b0b14)",
+].join(", ");
 
 export interface OgInput {
-  kicker: string;
   title: string;
   subtitle: string;
   chips?: string[];
   badge?: string;
+  glyph?: string;
+  accent?: Accent;
 }
 
 export async function renderOg(input: OgInput): Promise<Buffer> {
-  const tree = h(
+  const from = input.accent?.from ?? "#4f7cff";
+  const to = input.accent?.to ?? "#a855f7";
+  const icon = h(
     "div",
     {
-      // Satori sizes this box without its padding: 1200x630 minus 2x80 and 2x72.
-      width: 1040,
-      height: 486,
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      width: 120,
+      height: 120,
+      borderRadius: 32,
+      background: `linear-gradient(145deg, ${from}, ${to})`,
+      color: "#fff",
+      fontSize: 46,
+      fontWeight: 800,
+      boxShadow: "0 12px 30px rgba(0,0,0,0.35)",
+    },
+    input.glyph ?? "✦",
+  );
+
+  const card = h(
+    "div",
+    {
       display: "flex",
       flexDirection: "column",
       justifyContent: "space-between",
-      padding: "72px 80px",
-      background: `linear-gradient(135deg, ${C.bg} 0%, #17130f 100%)`,
-      color: C.text,
-      fontFamily: "Inter",
+      // Satori sizes boxes without their padding: 1040x470 + 2x56 padding.
+      width: 928,
+      height: 358,
+      padding: 56,
+      borderRadius: 48,
+      background: "rgba(22,22,30,0.62)",
+      border: "2px solid rgba(255,255,255,0.18)",
+      color: "#f5f5f7",
     },
     h(
       "div",
-      { display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 28 },
+      { display: "flex", alignItems: "center", gap: 32 },
+      icon,
       h(
         "div",
-        { display: "flex", alignItems: "center", gap: 18, color: C.muted, fontWeight: 600 },
+        { display: "flex", flexDirection: "column", gap: 10, flex: 1 },
         h(
           "div",
           {
             display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            width: 52,
-            height: 52,
-            borderRadius: 10,
-            background: C.text,
-            color: C.bg,
-            fontSize: 22,
+            fontSize: input.title.length > 16 ? 64 : 76,
             fontWeight: 800,
+            letterSpacing: -2.5,
+            lineHeight: 1,
           },
-          "DA",
+          input.title,
         ),
-        input.kicker,
-      ),
-      ...(input.badge
-        ? [
-            h(
-              "div",
-              {
-                display: "flex",
-                padding: "8px 20px",
-                borderRadius: 999,
-                border: `2px solid ${C.border}`,
-                color: C.accent,
-                fontSize: 24,
-                fontWeight: 600,
-              },
-              input.badge,
-            ),
-          ]
-        : []),
-    ),
-    h(
-      "div",
-      { display: "flex", flexDirection: "column", gap: 24 },
-      h(
-        "div",
-        {
-          fontSize: input.title.length > 18 ? 76 : 96,
-          fontWeight: 800,
-          letterSpacing: -3,
-          lineHeight: 1,
-        },
-        input.title,
-      ),
-      h(
-        "div",
-        { fontSize: 36, color: C.muted, lineHeight: 1.3, maxWidth: 1000, fontWeight: 400 },
-        input.subtitle,
+        ...(input.badge
+          ? [
+              h(
+                "div",
+                { display: "flex", fontSize: 26, fontWeight: 600, color: "#d1d1d6" },
+                input.badge,
+              ),
+            ]
+          : []),
       ),
     ),
     h(
       "div",
-      { display: "flex", gap: 14, flexWrap: "wrap" },
+      { display: "flex", fontSize: 34, lineHeight: 1.3, color: "#e5e5ea", fontWeight: 400 },
+      input.subtitle,
+    ),
+    h(
+      "div",
+      { display: "flex", gap: 12, flexWrap: "wrap" },
       ...(input.chips ?? []).slice(0, 6).map((c) =>
         h(
           "div",
           {
             display: "flex",
-            padding: "8px 18px",
-            borderRadius: 8,
-            background: C.chip,
-            color: C.accent,
+            padding: "8px 20px",
+            borderRadius: 999,
+            background: "rgba(255,255,255,0.12)",
+            color: "#f5f5f7",
             fontSize: 24,
             fontWeight: 600,
           },
@@ -139,6 +135,20 @@ export async function renderOg(input: OgInput): Promise<Buffer> {
         ),
       ),
     ),
+  );
+
+  const tree = h(
+    "div",
+    {
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      width: 1200,
+      height: 630,
+      backgroundImage: MESH,
+      fontFamily: "Inter",
+    },
+    card,
   );
 
   // Satori accepts React-like element objects; our VNode is a structural subset of ReactNode.
