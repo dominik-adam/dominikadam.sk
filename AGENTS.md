@@ -4,9 +4,10 @@ Build brief for coding agents. Read fully before starting.
 
 ## Goal
 
-A simple but **modern, polished** gallery at `https://dominikadam.sk`. It's the homepage of Dominik Adam's
-AI-engineering portfolio. A recruiter should understand in 10 seconds who he is and what he built, and get
-to any live demo or repo in one click. It replaces whatever is at the root domain today.
+A **modern, polished** gallery at `https://dominikadam.sk` that shows off fun projects: AI experiments,
+games and tools. A visitor should see every project at a glance and get to any live demo or repo in one
+click. **The page is about the projects, not about a person** (owner's decision, 2026-12-01): no name,
+bio, location, photo, contact links or CV anywhere on the site, in meta tags or in OG images.
 
 ## Portfolio rules (shared by every repo)
 
@@ -60,17 +61,16 @@ its own; integrations with sibling repos are optional and documented.
 
 ## Content
 
-- **Hero:** name, one-line positioning ("Backend engineer building and measuring AI systems"), location
-  (Brno, Czechia), links: GitHub, LinkedIn, email (obfuscated), CV ("on request" → `cv.dominikadam.sk`).
-- **Project grid:** one card per project, **generated from data** (see below). Each card: title, tagline,
-  stack chips, headline metric, status badge (planned / in progress / live), live up/down dot from the
-  status page, buttons "Live demo" (subdomain) and "Code" (GitHub).
-- **Project detail page** per project at `/projects/<slug>`: longer summary, architecture image or
-  diagram, results, links. Short URLs; good Open Graph previews (auto-generated OG images).
-- **How it fits together:** one diagram of how the projects connect (race-control ↔ pit-wall via MCP,
-  everything evaluated by scrutineer, all demos calling model-gateway, suspect-lm powering the game).
-- **About:** short bio (five years of Java/Spring for Czech public-sector systems, Ing. in AI at MUNI).
-- Footer: link to `status.dominikadam.sk` and to the profile README.
+- **Home page = the project grid only.** No top bar, no visible title, no intro text, no diagram, no
+  footer. A visually hidden `<h1>` and a meaningful `<title>`/meta description ("Fun projects — AI
+  experiments, games and tools") keep it accessible and indexable.
+- **Project cards:** one per project, **generated from data** (see below). Each card: app-style icon
+  tile in the project's accent colour, title, tagline, stack chips, headline metric, status badge
+  (planned / in progress / live), live up/down dot from the status page, buttons "Live demo" (only when
+  `status` is `live`) and "Code" (GitHub). The whole card links to the detail page.
+- **Project detail page** per project at `/projects/<slug>`: longer summary, results, stack, links.
+  Short URLs; auto-generated OG images. Same rule: projects only.
+- Per-card accent colour and icon glyph live in `src/data/repos.ts` (presentation, not project data).
 
 ## Data: `portfolio.json` in each project repo
 
@@ -110,19 +110,30 @@ silently to a grey dot) so the static build does not depend on it.
 
 ## Design
 
-- Astro, static output, zero client JS except the status dots and small enhancements.
-- Shared design tokens with `llm-poh` (put them in `src/styles/tokens.css`; keep them portable).
-- Modern and calm: strong typography, generous spacing, dark and light mode, subtle motion
-  (respect `prefers-reduced-motion`), responsive down to 360 px.
-- Lighthouse ≥ 95 in all categories; WCAG AA contrast; no layout shift.
+iOS-inspired: frosted glass over a vivid, slowly drifting colour mesh (blue, violet, pink, orange),
+"rich but smooth" motion, a bit more colour. Owner's decisions, 2026-12-01.
+
+- Astro, static output. Client JS only for the status dots and the card tilt (both optional).
+- **Glass:** `backdrop-filter` blur + saturation, translucent fills, hairline light borders, soft
+  layered shadows, large radii. Text must meet **WCAG AA over the glass in the worst case** (the most
+  saturated blob directly behind it) in light and dark mode; `tests/accent.test.ts` enforces it.
+- **Mesh:** four soft radial-gradient blobs, transform-only drift animation, no `filter: blur`.
+- **Motion:** spring-like hover/press on cards, cards rising in on scroll (scroll-driven CSS
+  animations), subtle 3D tilt with icon parallax on fine pointers, cross-document View Transitions
+  (card → detail page). Animate only `transform`/`opacity`; everything off under
+  `prefers-reduced-motion`.
+- Shared design tokens with `llm-poh` (`src/styles/tokens.css`; keep them portable).
+- Responsive down to 360 px. Lighthouse ≥ 95 in all categories; no layout shift.
 
 ## Milestones
 
-1. **Skeleton:** Astro + TypeScript strict, tokens, layout, hero, about, CI (lint, typecheck, build,
+1. **Skeleton:** Astro + TypeScript strict, tokens, layout, CI (lint, typecheck, build,
    Lighthouse CI). *Acceptance:* builds; Lighthouse ≥ 95 locally.
 2. **Data-driven cards:** fetch + validate `portfolio.json`, fallback cards, `repos.ts`, detail pages,
    OG images. *Acceptance:* works with a mix of valid, invalid and missing files (unit tests).
-3. **Status dots + portfolio diagram.** *Acceptance:* page fully works with the status page offline.
+3. **Status dots** (the portfolio diagram was dropped in milestone 6). *Acceptance:* page fully works with the status page offline.
 4. **Deploy:** static deploy through the `infra` reusable workflow; nightly + dispatch rebuilds.
    *Acceptance:* live at `dominikadam.sk`, `www.` redirects to apex.
 5. **README:** screenshot, how the data pipeline works, Lighthouse scores.
+6. **Redesign (2026-12-01):** grid-only home page, no personal content, glass + mesh design, motion as
+   above. *Acceptance:* Lighthouse ≥ 95 in CI, CLS 0, AA contrast test passes, works at 360 px.

@@ -1,6 +1,6 @@
 # 0003: System font stack on the page, Inter only in OG images, almost no JS
 
-Date: 2026-11-30 · Status: accepted
+Date: 2026-11-30 · Status: accepted (diagram and hero parts superseded by 0004)
 
 ## Context
 

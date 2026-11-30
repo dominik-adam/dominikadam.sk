@@ -35,3 +35,8 @@ previews and Lighthouse CI free of console errors.
 - Until the header is added, the site works but every dot is grey, and Lighthouse "Best practices"
   drops from 100 to 96 on the home page (a console CORS error). Still above the 95 gate.
 - Tested in `tests/status.test.ts`, including a status page that is offline.
+
+## Update 2026-12-01
+
+The status site now sends `Access-Control-Allow-Origin: *`. Dots are painted and the console is clean:
+Best practices is 100 on every page.
