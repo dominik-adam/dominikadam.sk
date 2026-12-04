@@ -15,6 +15,7 @@ export interface RepoRef {
 export const OWNER = "dominik-adam";
 
 const entries: Omit<RepoRef, "owner">[] = [
+  { repo: "mock-market", accent: "green", glyph: "$" },
   { repo: "race-control", accent: "orange", glyph: "RC" },
   { repo: "pit-wall", accent: "red", glyph: "PW" },
   { repo: "interrogation", accent: "violet", glyph: "?!" },
